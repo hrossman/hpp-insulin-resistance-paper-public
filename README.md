@@ -3,9 +3,6 @@
 Code accompanying the paper of the same title. Analyses use data from the Human
 Phenotype Project (HPP) and Personalized Nutrition Project 3 (PNP3) cohorts.
 
-This release contains the analysis and figure-generation code only. Raw
-participant data, cohort-assembly scripts, and the data-loading modules are
-not distributed.
 
 ## Layout
 
@@ -38,11 +35,6 @@ release; once added, each figure is regenerable with e.g.:
 uv run python scripts/figures/fig1_ir_landscape.py
 uv run python scripts/figures/tables.py
 ```
-
-## Data availability
-
-See the paper's data-availability statement for the terms under which HPP
-and PNP3 data can be accessed.
 
 ## Citation
 
