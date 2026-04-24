@@ -1,0 +1,18 @@
+[project]
+name = "hpp-insulin-resistance-paper-public"
+version = "0.1.0"
+description = "Heterogeneity of Insulin Resistance Surrogates in Non-Diabetic Adults — public code release"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scikit-learn>=1.4",
+    "scipy>=1.12",
+    "seaborn>=0.13",
+    "shap>=0.43",
+    "statsmodels>=0.14",
+    "joblib>=1.5.3",
+]
