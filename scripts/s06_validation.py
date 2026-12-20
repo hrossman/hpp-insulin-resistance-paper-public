@@ -61,7 +61,7 @@ _CHARACTERISTIC_CONTINUOUS = [
     ("homa_ir", "HOMA-IR"),
     ("sbp", "Systolic BP (mmHg)"),
     ("dbp", "Diastolic BP (mmHg)"),
-    ("total_scan_vat_mass", "DEXA VAT mass (g)"),
+    ("total_scan_vat_mass", "DXA VAT mass (g)"),
 ]
 
 
@@ -582,36 +582,6 @@ def run(output_dir="output"):
             print(f"    Linear: R² = {lr_r2:.3f}, ρ = {lr_rho:.3f}")
         else:
             print("  Insufficient data for multivariable IR → HOMA-IR.")
-
-        # Analysis 3: Rank concordance with published clamp correlations.
-        # Skip measures without a published clamp ``r`` value (e.g. TyG-BMI
-        # whose r is left as NaN/None pending a literature reference —
-        # see reviewer feedback 2026-04-15 #4 TODO).
-        print("\n3. Rank concordance: HOMA-IR vs published clamp correlations...")
-        if not pnp3_ir_homa.empty:
-            rank_rows = []
-            for _, row in pnp3_ir_homa.iterrows():
-                col = row["Column"]
-                info = config.IR_CLAMP_CORRELATIONS.get(col, {})
-                clamp_r = info.get("r")
-                if clamp_r is None or (isinstance(clamp_r, float) and np.isnan(clamp_r)):
-                    continue
-                rank_rows.append({
-                    "measure": row["IR Measure"], "column": col,
-                    "homa_rho": abs(row["rho"]),
-                    "clamp_r": clamp_r,
-                })
-            if len(rank_rows) >= 4:
-                rank_df = pd.DataFrame(rank_rows)
-                rank_rho, rank_p = sp_stats.spearmanr(
-                    rank_df["homa_rho"], rank_df["clamp_r"])
-                rank_df["homa_rank"] = rank_df["homa_rho"].rank(ascending=False).astype(int)
-                rank_df["clamp_rank"] = rank_df["clamp_r"].rank(ascending=False).astype(int)
-                rank_df = rank_df.sort_values("clamp_rank")
-                save_supplementary(rank_df, "ir_rank_concordance", output_dir)
-                print(f"  Spearman rank concordance: ρ = {rank_rho:.3f} (p = {rank_p:.3f})")
-                print(rank_df[["measure", "clamp_rank", "homa_rank",
-                               "clamp_r", "homa_rho"]].to_string(index=False))
 
     print("Done.")
 

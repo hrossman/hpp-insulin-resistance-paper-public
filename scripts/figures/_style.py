@@ -188,5 +188,3 @@ def plot_cgm_ir_heatmap(ax, corr_df: pd.DataFrame, *,
         add_minimal_cbar(ax.figure, mappable, ax,
                         label="Spearman \u03c1", shrink=0.7,
                         ticks=[-0.3, -0.15, 0, 0.15, 0.3])
-
-

@@ -26,13 +26,10 @@ from src.stats import cv_predict, median_impute
 from src.plotting import save_viz_data, save_table, ensure_output_dirs
 
 
-def run_cgm_vat_prediction(df: pd.DataFrame):
+def run_cgm_vat_prediction(df: pd.DataFrame, output_dir: Path):
     """CGM -> VAT mass prediction with GBR and linear models.
 
-    Also runs a demographics-free ablation (CGM features only, no sex/age)
-    so that the "CGM as a sensor" claim has a fair readout that doesn't
-    piggy-back on the ~2× sex difference in VAT (item: CGM-only R²
-    without sex/age in notes/Notes_17_04_18:00).
+    Also runs a model with CGM features alone, omitting age and sex.
     """
     target = "total_scan_vat_mass"
     feature_cols = [c for c in config.ALL_IGLU + ["is_female", "age_years"] if c in df.columns]
@@ -84,7 +81,7 @@ def run_cgm_vat_prediction(df: pd.DataFrame):
         "gbr_r2": round(float(gbr_r2), 3),
         "gbr_rho": round(float(gbr_rho), 3),
     }])
-    save_supplementary(ablation, "cgm_only_vat_prediction", "output")
+    save_supplementary(ablation, "cgm_only_vat_prediction", output_dir)
 
     pids = mask["participant_id"].values if "participant_id" in mask.columns else np.arange(len(mask))
     results = pd.DataFrame({
@@ -97,14 +94,10 @@ def run_cgm_vat_prediction(df: pd.DataFrame):
 
     # SHAP (using the final model already trained by cv_predict)
     print("  Computing SHAP values...")
-    try:
-        import shap
-        explainer = shap.TreeExplainer(gbr_model)
-        shap_values = explainer.shap_values(X)
-        shap_df = pd.DataFrame(shap_values, columns=feature_cols)
-    except Exception as e:
-        print(f"    SHAP failed: {e}")
-        shap_df = pd.DataFrame()
+    import shap
+    explainer = shap.TreeExplainer(gbr_model)
+    shap_values = explainer.shap_values(X)
+    shap_df = pd.DataFrame(shap_values, columns=feature_cols)
 
     return results, shap_df, feature_cols, X, y, gbr_model
 
@@ -174,7 +167,7 @@ def run(output_dir: str = "output"):
 
     # CGM -> VAT
     print("\nCGM -> VAT prediction...")
-    results, shap_df, feat_cols, X, y, cgm_gbr_model = run_cgm_vat_prediction(df)
+    results, shap_df, feat_cols, X, y, cgm_gbr_model = run_cgm_vat_prediction(df, output_dir)
     results.to_csv(data_dir / "vat_prediction_results.csv", index=False)
     save_viz_data(results, "fig2b_cgm_vat_scatter", output_dir)
 

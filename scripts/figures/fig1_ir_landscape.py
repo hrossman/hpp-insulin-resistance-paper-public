@@ -32,7 +32,7 @@ def plot_intercorrelation(ax, viz_data: pd.DataFrame):
     """Plot Spearman inter-correlation heatmap (minimal style, lower triangle).
 
     Measures are ordered by cluster (Adiposity, Lipid-derived, Hepatic, Glycemic)
-    and then by clamp-rank within cluster. Colored strips next to the axis labels
+    and then by display order within cluster. Colored strips next to the axis labels
     and cluster-boundary lines make the within-cluster blocks along the diagonal
     legible at a glance.
     """

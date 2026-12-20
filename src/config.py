@@ -13,20 +13,20 @@ DIABETES_CONDITIONS = ["type 1 diabetes mellitus", "type 2 diabetes mellitus"]
 DIABETES_ATC_PREFIX = "A10"
 AGE_RANGE = (35, 75)
 
-# ── IR measures (ranked by published clamp correlation) ───────────────────────
+# ── IR measures ───────────────────────
 IR_MEASURES = {
-    "total_scan_vat_mass":   {"label": "DEXA VAT Mass (g)",   "rank": 1,  "category": "Adiposity",  "cluster": "Adiposity"},
-    "mets_ir":               {"label": "METS-IR",             "rank": 2,  "category": "Surrogate",  "cluster": "Lipid-derived"},
-    "tyg_index":             {"label": "TyG Index",           "rank": 3,  "category": "Surrogate",  "cluster": "Lipid-derived"},
-    "tyg_bmi_index":         {"label": "TyG-BMI Index",       "rank": 4,  "category": "Surrogate",  "cluster": "Lipid-derived"},
-    "attenuation_db_cm_mhz": {"label": "Liver Attenuation",   "rank": 5,  "category": "Hepatic",    "cluster": "Hepatic"},
-    "tg_hdl_ratio":          {"label": "TG/HDL Ratio",        "rank": 6,  "category": "Lipids",     "cluster": "Lipid-derived"},
-    "waist_circumference":   {"label": "Waist Circumference", "rank": 7,  "category": "Adiposity",  "cluster": "Adiposity"},
-    "bt_glucose":            {"label": "Fasting Glucose",     "rank": 8,  "category": "Standard",   "cluster": "Glycemic"},
-    "lap_index":             {"label": "LAP Index",           "rank": 9,  "category": "Adiposity",  "cluster": "Adiposity"},
-    "ag_ratio":              {"label": "DEXA A/G Ratio",      "rank": 10, "category": "Adiposity",  "cluster": "Adiposity"},
-    "bt_hba1c":              {"label": "HbA1c (%)",           "rank": 11, "category": "Standard",   "cluster": "Glycemic"},
-    "bmi":                   {"label": "BMI",                 "rank": 12, "category": "Adiposity",  "cluster": "Adiposity"},
+    "total_scan_vat_mass":   {"label": "DXA VAT Mass (g)",    "category": "Adiposity",  "cluster": "Adiposity"},
+    "mets_ir":               {"label": "METS-IR",              "category": "Surrogate",  "cluster": "Lipid-derived"},
+    "tyg_index":             {"label": "TyG Index",            "category": "Surrogate",  "cluster": "Lipid-derived"},
+    "tyg_bmi_index":         {"label": "TyG-BMI Index",        "category": "Surrogate",  "cluster": "Lipid-derived"},
+    "attenuation_db_cm_mhz": {"label": "Liver Attenuation",    "category": "Hepatic",    "cluster": "Hepatic"},
+    "tg_hdl_ratio":          {"label": "TG/HDL Ratio",         "category": "Lipids",     "cluster": "Lipid-derived"},
+    "waist_circumference":   {"label": "Waist Circumference",  "category": "Adiposity",  "cluster": "Adiposity"},
+    "bt_glucose":            {"label": "Fasting Glucose",      "category": "Standard",   "cluster": "Glycemic"},
+    "lap_index":             {"label": "LAP Index",            "category": "Adiposity",  "cluster": "Adiposity"},
+    "ag_ratio":              {"label": "DXA A/G Ratio",      "category": "Adiposity",  "cluster": "Adiposity"},
+    "bt_hba1c":              {"label": "HbA1c (%)",           "category": "Standard",   "cluster": "Glycemic"},
+    "bmi":                   {"label": "BMI",                 "category": "Adiposity",  "cluster": "Adiposity"},
 }
 
 # Cluster grouping for inter-correlation heatmap (Fig 1B).
@@ -41,7 +41,7 @@ IR_CLUSTER_COLORS = {
 
 
 def clustered_ir_order(cols=None):
-    """Return IR measure cols ordered by (cluster, rank).
+    """Return IR measure cols ordered by cluster in declaration order.
 
     `cols` optionally restricts to a subset of measures; unknown cols are dropped.
     """
@@ -50,61 +50,48 @@ def clustered_ir_order(cols=None):
     return sorted(
         [c for c in pool if c in IR_MEASURES],
         key=lambda c: (cluster_index.get(IR_MEASURES[c]["cluster"], 99),
-                       IR_MEASURES[c]["rank"]),
+                       list(IR_MEASURES).index(c)),
     )
 
-# Clamp validation data (for Table 2)
-IR_CLAMP_CORRELATIONS = {
+# Formula text only. This demo has no reference coefficients.
+IR_FORMULAS = {
     "homa_ir": {
-        "r": 0.74, "reference": "Bonora et al., Diabetes Care 2000",
-        "formula": "(FPI \u00d7 FPG) / 405", "category": "Gold Standard",
+        "formula": "(FPI \u00d7 FPG) / 405", "category": "Surrogate",
     },
     "total_scan_vat_mass": {
-        "r": 0.76, "reference": "Abate et al., 1995; Bantle et al., 2019",
-        "formula": "DEXA Visceral Fat Mass (g)", "category": "Adiposity",
+        "formula": "DXA Visceral Fat Mass (g)", "category": "Adiposity",
     },
     "mets_ir": {
-        "r": 0.67, "reference": "Bello-Chavolla et al., Diabetologia 2018",
         "formula": "ln(2\u00d7FPG + TG) \u00d7 BMI / ln(HDL)", "category": "Surrogate",
     },
     "tyg_index": {
-        "r": 0.67, "reference": "Guerrero-Romero et al., JCEM 2010",
         "formula": "ln(TG \u00d7 FPG / 2)", "category": "Surrogate",
     },
     "tyg_bmi_index": {
-        "r": None, "reference": "Er et al., 2016",
         "formula": "ln(TG \u00d7 FPG / 2) \u00d7 BMI", "category": "Surrogate",
     },
     "attenuation_db_cm_mhz": {
-        "r": 0.62, "reference": "Seppala-Lindroos et al., 2002; Li et al., 2024",
         "formula": "Liver attenuation (dB/cm/MHz)", "category": "Hepatic",
     },
     "tg_hdl_ratio": {
-        "r": 0.62, "reference": "McLaughlin et al., Ann Intern Med 2003",
         "formula": "TG / HDL", "category": "Lipids",
     },
     "waist_circumference": {
-        "r": 0.58, "reference": "Pouliot et al., 1994; Andersson et al., 2014",
         "formula": "Waist circumference (cm)", "category": "Adiposity",
     },
     "bt_glucose": {
-        "r": 0.50, "reference": "Bonora et al., Diabetes Care 2000",
         "formula": "Fasting glucose (mg/dL)", "category": "Standard",
     },
     "lap_index": {
-        "r": 0.44, "reference": "Anoop et al., 2021",
         "formula": "(WC \u2212 offset) \u00d7 TG_mmol", "category": "Adiposity",
     },
     "ag_ratio": {
-        "r": 0.49, "reference": "Bantle et al., 2019",
-        "formula": "DEXA Android / Gynoid fat %", "category": "Adiposity",
+        "formula": "DXA Android / Gynoid fat %", "category": "Adiposity",
     },
     "bt_hba1c": {
-        "r": 0.40, "reference": "Muggeo et al., 2000",
         "formula": "HbA1c (%)", "category": "Standard",
     },
     "bmi": {
-        "r": 0.43, "reference": "Bogardus et al., 1985",
         "formula": "Weight / Height\u00b2", "category": "Adiposity",
     },
 }
@@ -118,7 +105,7 @@ IR_LABELS = {col: info["label"] for col, info in IR_MEASURES.items()}
 
 # ── IR measure subsets ────────────────────────────────────────────────────────
 # Inter-correlation heatmap (Fig 1C) — GGT and lean mass already excluded
-# from IR_MEASURES per Smadar note 1
+# from IR_MEASURES
 INTERCORR_IR_MEASURES = list(IR_MEASURES.keys())
 
 # Fig 1C x-axis: representative IR surrogates to correlate with clinical vars.
@@ -182,7 +169,7 @@ FOREST_IR_PALETTE = {
 }
 
 # ── Clinical domains for Fig 1C dot-matrix ───────────────────────────────────
-# Smadar note 4: remove variables that also appear as IR surrogates
+# remove variables that also appear as IR surrogates
 # (e.g., WC, BMI, VAT, attenuation, A/G ratio are IR surrogates - exclude from clinical vars)
 CLINICAL_DOMAINS = {
     "Body Composition": {
@@ -195,8 +182,8 @@ CLINICAL_DOMAINS = {
             "waist_circumference": "Waist Circumference",
         },
         "source_labels": {
-            "body_comp_total_fat_mass": "DEXA",
-            "body_comp_android_region_percent_fat": "DEXA",
+            "body_comp_total_fat_mass": "DXA",
+            "body_comp_android_region_percent_fat": "DXA",
             "bmi": "Clinic",
             "waist_circumference": "Clinic",
         },
@@ -352,14 +339,14 @@ CIRCUMFERENCE_MODEL_FEATURES = ANTHROPOMETRIC_MODEL_FEATURES + [
     "waist_circumference", "hip_circumference", "waist_to_hip_ratio",
 ]
 
-# ── Discordance thresholds (Smadar note 5: clinical cutoffs) ─────────────────
+# ── Discordance thresholds ─────────────────
 DISCORDANCE_THRESHOLDS = {
     "bmi_normal_range": (18.5, 25.0),
     "bmi_overweight_threshold": 25.0,
     "hba1c_prediabetic_threshold": 5.7,
 }
 
-# ── Table 1 variables (Smadar note 2/10) ─────────────────────────────────────
+# ── Table 1 variables ─────────────────────────────────────
 TABLE1_VARIABLES = {
     "Demographics": {
         "age_years": "Age (years)",

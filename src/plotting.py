@@ -24,10 +24,17 @@ def pub_style():
     })
 
 
+def _mark_demo(fig, output_dir):
+    if (Path(output_dir) / "SYNTHETIC_ONLY").is_file():
+        fig.text(0.5, -0.02, "SYNTHETIC TEST DATA  /  NO STUDY ESTIMATES",
+                 ha="center", va="top", fontsize=10, color="#8a3041")
+
+
 def save_fig(fig: plt.Figure, name: str, output_dir: str = "output"):
     """Save figure as both PDF and PNG to output/panels/."""
     panels_dir = Path(output_dir) / "panels"
     panels_dir.mkdir(parents=True, exist_ok=True)
+    _mark_demo(fig, output_dir)
     fig.savefig(panels_dir / f"{name}.pdf", bbox_inches="tight", dpi=config.PUB_DPI)
     fig.savefig(panels_dir / f"{name}.png", bbox_inches="tight", dpi=config.PUB_DPI)
     plt.close(fig)
@@ -43,12 +50,18 @@ def save_viz_data(df: pd.DataFrame, name: str, output_dir: str = "output"):
     print(f"  Saved viz data: {name}.csv ({len(df)} rows)")
 
 
+def _write_result_csv(df, path):
+    if (path.parent.parent / "SYNTHETIC_ONLY").is_file():
+        df = df.assign(synthetic_test_data=True)
+    df.to_csv(path, index=False)
+
+
 def save_table(df: pd.DataFrame, name: str, output_dir: str = "output"):
     """Save table as CSV to output/tables/."""
     tables_dir = Path(output_dir) / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
     path = tables_dir / f"{name}.csv"
-    df.to_csv(path, index=False)
+    _write_result_csv(df, path)
     print(f"  Saved table: {name}.csv ({len(df)} rows)")
 
 
@@ -57,7 +70,7 @@ def save_supplementary(df: pd.DataFrame, name: str, output_dir: str = "output"):
     supp_dir = Path(output_dir) / "supplementary"
     supp_dir.mkdir(parents=True, exist_ok=True)
     path = supp_dir / f"{name}.csv"
-    df.to_csv(path, index=False)
+    _write_result_csv(df, path)
     print(f"  Saved supplementary: {name}.csv ({len(df)} rows)")
 
 
@@ -65,6 +78,7 @@ def save_composed_figure(fig: plt.Figure, name: str, output_dir: str = "output")
     """Save composed multi-panel figure as PDF+PNG to output/figures/."""
     figures_dir = Path(output_dir) / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
+    _mark_demo(fig, output_dir)
     fig.savefig(figures_dir / f"{name}.pdf", bbox_inches="tight", dpi=config.PUB_DPI)
     fig.savefig(figures_dir / f"{name}.png", bbox_inches="tight", dpi=config.PUB_DPI)
     plt.close(fig)
@@ -230,7 +244,7 @@ def minimal_grouped_bars(ax, categories: list, group_data: dict, *,
                  vertical orientation, y-axis for horizontal
     group_data : {group_name: list_of_values}  (each list has length K)
     palette : {group_name: color}
-    group_ns : optional {group_name: N} — appended to legend as "(N=1773)"
+    group_ns : optional {group_name: N} — appended to legend as "(N=...)"
     edgecolor, linewidth : bar outline (Fordham signature)
     bar_alpha : fill alpha
     annotate : if True, add value labels at bar ends
@@ -346,7 +360,7 @@ def minimal_hbars(ax, labels: list, values, *,
     # Pad x-limits so annotations don't clip
     if np.any(~np.isnan(vals_arr)):
         vmin = min(0.0, float(np.nanmin(vals_arr)))
-        vmax = float(np.nanmax(vals_arr))
+        vmax = max(0.0, float(np.nanmax(vals_arr)))
         span = vmax - vmin
         pad = span * pad_frac if span > 0 else max(abs(vmax) * 0.2, 1.0)
         ax.set_xlim(vmin, vmax + pad)
@@ -657,7 +671,7 @@ def minimal_heatmap(ax, matrix, *,
 #   - effect-size replication (ρ vs ρ across cohorts; add `crosshair=True`)
 #
 # Auto-selects marker size/alpha/edge color based on N so the same call works
-# for sparse (~200-pt) and dense (~5k-pt) scatters. Override any kwarg to taste.
+# for sparse and dense scatters. Override any kwarg to taste.
 
 _SCATTER_AUTOSIZE = [
     # (n_max, size, alpha, edgecolor, rasterize)

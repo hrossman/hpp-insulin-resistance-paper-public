@@ -30,7 +30,7 @@ from src.plotting import minimal_style, minimal_diverging_cmap, MINIMAL_TEXT_COL
 # ── Panel A/B: Discordance bar plots ────────────────────────────────────────
 
 # Per Figure_notes_15_04 #4: attenuation is also dropped from the bar plots
-# (its raw mean ~0.4 looks like zero alongside features with means 30-160).
+# (its units differ from the other measures).
 # Attenuation remains in the z-scored small-multiples forest (panels C/D).
 DISCORDANCE_DROP_FEATURES = {"total_scan_vat_mass", "attenuation_db_cm_mhz"}
 
@@ -104,7 +104,7 @@ def render_discordance_small_multiples(viz_data: pd.DataFrame, *,
     """Render Fig 3A/B as a minimal small-multiples grid (one tile per feature).
 
     Each metabolic feature gets its own y-axis so features with wildly different
-    scales (DEXA VAT Mass ~800 vs TyG ~8) all stay legible.
+    scales all stay legible.
 
     Returns a matplotlib Figure — caller saves via save_panel.
     """

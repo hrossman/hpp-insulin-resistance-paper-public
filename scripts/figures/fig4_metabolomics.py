@@ -109,7 +109,7 @@ def plot_metabolomics_discordance(ax, viz_data_bmi: pd.DataFrame,
     """Horizontal grouped bar chart of top discriminating metabolites.
 
     Annotations turned off — with two bars per feature of very different
-    magnitudes (e.g. VAT-BMI ≈ 108 vs VAT-HbA1c ≈ 52), the shorter bar's
+    magnitudes, the shorter bar's
     label falls inside the longer bar visually. The x-axis already conveys
     the value. Legend sits below the plot so it never overlaps data.
     """

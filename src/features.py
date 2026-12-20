@@ -86,7 +86,7 @@ def compute_derived_clinical(df: pd.DataFrame) -> pd.DataFrame:
     if "gender" in df.columns:
         df["is_female"] = df["gender"].str.lower().str.startswith("f").astype(int)
 
-    # DEXA fat percentages: raw values are proportions (0-1); convert to %
+    # DXA fat percentages: raw values are proportions (0-1); convert to %
     for pct_col in ["body_comp_android_region_percent_fat",
                     "body_comp_gynoid_region_percent_fat"]:
         if pct_col in df.columns:
@@ -94,7 +94,7 @@ def compute_derived_clinical(df: pd.DataFrame) -> pd.DataFrame:
             if col_max <= 1.0:  # still in proportion scale
                 df[pct_col] = df[pct_col] * 100
 
-    # A/G ratio (DEXA android/gynoid fat %)
+    # A/G ratio (DXA android/gynoid fat %)
     if "body_comp_android_region_percent_fat" in df.columns and "body_comp_gynoid_region_percent_fat" in df.columns:
         df["ag_ratio"] = (df["body_comp_android_region_percent_fat"]
                           / df["body_comp_gynoid_region_percent_fat"])

@@ -350,7 +350,6 @@ def _render_sensitivity_pair(*, output_dir: str,
             label_panel(ax, lbl)
         ax.axis("off")
     fig.suptitle(composed_suptitle, fontsize=13, fontweight="bold", y=1.02)
-    fig.tight_layout(pad=1.0)
     save_figure(fig, composed_name, output_dir)
 
 
@@ -547,7 +546,6 @@ def run(output_dir: str = "output"):
             if img is not None:
                 ax.imshow(img); label_panel(ax, lbl)
             ax.axis("off")
-        fig_s9.tight_layout(pad=1.0)
         save_figure(fig_s9, "fig_s9", output_dir)
     else:
         print("    Skipped \u2014 no bar viz_data")
@@ -586,7 +584,6 @@ def run(output_dir: str = "output"):
             if img is not None:
                 ax.imshow(img); label_panel(ax, lbl)
             ax.axis("off")
-        fig_s10.tight_layout(pad=1.0)
         save_figure(fig_s10, "fig_s10", output_dir)
     else:
         print("    Skipped \u2014 no CGM AUC viz_data")

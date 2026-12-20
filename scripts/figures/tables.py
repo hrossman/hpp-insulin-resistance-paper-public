@@ -2,7 +2,7 @@
 
 Tables:
   Table 1: Baseline characteristics (sex-stratified)
-  Table 2: IR measures with 95% CI and clamp correlations
+  Table 2: IR measures with 95% CI
   Supp: PNP3 + matched HPP characteristics
   Supp: Data availability by modality
 

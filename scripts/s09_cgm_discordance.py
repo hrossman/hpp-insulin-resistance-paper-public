@@ -219,14 +219,15 @@ def compute_effects(df: pd.DataFrame, iglu_cols: list[str],
     return pd.DataFrame(rows)
 
 
-def compute_per_metric_auc(df: pd.DataFrame, iglu_cols: list[str]) -> pd.DataFrame:
+def compute_per_metric_auc(df: pd.DataFrame, iglu_cols: list[str], *,
+                           n_boot: int = BOOTSTRAP_ITERS) -> pd.DataFrame:
     """Per-metric AUC (+ bootstrap 95% CI) for each discordant-vs-Expected contrast."""
     rows = []
     for axis, col, ref, pos, label in CONTRASTS:
         sub = df[df[col].isin([ref, pos])].copy()
         y = (sub[col] == pos).astype(int).values
         for feat in iglu_cols:
-            auc, lo, hi, n = _auc_with_bootstrap_ci(sub[feat].values, y)
+            auc, lo, hi, n = _auc_with_bootstrap_ci(sub[feat].values, y, n_boot=n_boot)
             rows.append({
                 "axis": axis, "contrast": label,
                 "group": pos, "reference": ref, "feature": feat,
@@ -238,7 +239,7 @@ def compute_per_metric_auc(df: pd.DataFrame, iglu_cols: list[str]) -> pd.DataFra
     return pd.DataFrame(rows)
 
 
-def compute_model_auc(df: pd.DataFrame) -> pd.DataFrame:
+def compute_model_auc(df: pd.DataFrame, *, n_boot: int = BOOTSTRAP_ITERS) -> pd.DataFrame:
     """Logistic-regression AUC (variability vs variability+mean) per contrast.
 
     For each of the four contrasts, fit two models with 5-fold CV:
@@ -255,10 +256,10 @@ def compute_model_auc(df: pd.DataFrame) -> pd.DataFrame:
             continue
 
         X_a = sub[VARIABILITY_METRICS].values
-        auc_a, lo_a, hi_a = _cv_auc_with_bootstrap_ci(X_a, y)
+        auc_a, lo_a, hi_a = _cv_auc_with_bootstrap_ci(X_a, y, n_boot=n_boot)
 
         X_b = sub[VARIABILITY_METRICS + ["iglu_mean"]].values
-        auc_b, lo_b, hi_b = _cv_auc_with_bootstrap_ci(X_b, y)
+        auc_b, lo_b, hi_b = _cv_auc_with_bootstrap_ci(X_b, y, n_boot=n_boot)
 
         rows.append({
             "axis": axis, "contrast": label,
@@ -277,7 +278,7 @@ def compute_model_auc(df: pd.DataFrame) -> pd.DataFrame:
 
 # ── Runner ────────────────────────────────────────────────────────────────────
 
-def run(output_dir: str = "output") -> None:
+def run(output_dir: str = "output", *, n_boot: int = BOOTSTRAP_ITERS) -> None:
     ensure_output_dirs(output_dir)
     data_dir = Path(output_dir) / "data"
 
@@ -295,12 +296,12 @@ def run(output_dir: str = "output") -> None:
     effects_df = compute_effects(df, iglu_cols, kruskal_df)
     save_viz_data(effects_df, "fig5a_cgm_effects", output_dir)
 
-    print("\nPer-metric AUC with bootstrap 95% CIs (1000 iter)...")
-    auc_df = compute_per_metric_auc(df, iglu_cols)
+    print(f"\nPer-metric AUC with bootstrap 95% CIs ({n_boot} iter)...")
+    auc_df = compute_per_metric_auc(df, iglu_cols, n_boot=n_boot)
     save_viz_data(auc_df, "fig5b_cgm_auc", output_dir)
 
     print("\nLogistic-regression AUC probes (variability vs variability+mean)...")
-    model_df = compute_model_auc(df)
+    model_df = compute_model_auc(df, n_boot=n_boot)
     save_viz_data(model_df, "fig5c_cgm_model_auc", output_dir)
 
     print("Done.")

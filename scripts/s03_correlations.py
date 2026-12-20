@@ -26,7 +26,7 @@ def compute_intercorrelation(df: pd.DataFrame) -> pd.DataFrame:
     return df[cols].corr(method="spearman")
 
 
-def compute_domain_correlations(df: pd.DataFrame) -> pd.DataFrame:
+def compute_domain_correlations(df: pd.DataFrame, *, n_boot: int = 1000) -> pd.DataFrame:
     """Compute Spearman correlations between clinical variables and IR measures."""
     ir_measures = config.FOREST_IR_MEASURES
     ir_cols = [c for c in ir_measures if c in df.columns]
@@ -40,7 +40,7 @@ def compute_domain_correlations(df: pd.DataFrame) -> pd.DataFrame:
             for ir_col in ir_cols:
                 if ir_col not in df.columns:
                     continue
-                rho, ci_lo, ci_hi, pval = bootstrap_spearman_ci(df[clin_col], df[ir_col])
+                rho, ci_lo, ci_hi, pval = bootstrap_spearman_ci(df[clin_col], df[ir_col], n_boot=n_boot)
                 n = df[[clin_col, ir_col]].dropna().shape[0]
                 all_rows.append({
                     "Domain": domain_name,
@@ -66,7 +66,7 @@ def compute_domain_correlations(df: pd.DataFrame) -> pd.DataFrame:
 
 # ── Runner ────────────────────────────────────────────────────────────────────
 
-def run(output_dir: str = "output"):
+def run(output_dir: str = "output", *, n_boot: int = 1000):
     ensure_output_dirs(output_dir)
     data_dir = Path(output_dir) / "data"
 
@@ -79,7 +79,7 @@ def run(output_dir: str = "output"):
                   "fig1b_intercorrelation", output_dir)
 
     print("Computing clinical domain correlations (Fig 1C)...")
-    domain_corrs = compute_domain_correlations(df)
+    domain_corrs = compute_domain_correlations(df, n_boot=n_boot)
     save_viz_data(domain_corrs, "fig1c_domain_correlations", output_dir)
     save_table(domain_corrs, "table_s5_fdr_correlations", output_dir)
 

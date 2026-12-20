@@ -1,6 +1,5 @@
 """s02_describe: Population tables, IR reference values, distribution viz_data.
 
-Implements Smadar notes 2, 3, 10 (Table 1 format, Table 2 with CIs).
 
 Outputs:
     output/tables/table1.csv                  - Population characteristics (sex-stratified)
@@ -36,10 +35,7 @@ def _fmt_mean_sd(vals: pd.Series) -> str:
 def _clip_macronutrient_percentages(df: pd.DataFrame) -> pd.DataFrame:
     """Clip pct_protein / pct_fat / pct_carbs to [0, 100].
 
-    Raw logs contain sporadic extreme values (e.g. protein >> 100 % of
-    kcal) that inflate the SD — notably the Male protein SD = 16.2 flagged
-    by Table 2 QC. Clipping to physiologically sensible bounds keeps
-    mean and SD interpretable without discarding rows.
+    Values outside the percentage range are clipped before summarizing.
     """
     df = df.copy()
     for col in ("pct_protein", "pct_fat", "pct_carbs"):
@@ -89,7 +85,7 @@ def build_table2(df: pd.DataFrame) -> pd.DataFrame:
     females = df[df["gender"].str.lower().str.startswith("f")]
 
     rows = []
-    for col, info in config.IR_CLAMP_CORRELATIONS.items():
+    for col, info in config.IR_FORMULAS.items():
         if col == "homa_ir":
             continue  # Not available in HPP
         if col not in df.columns:
@@ -112,8 +108,6 @@ def build_table2(df: pd.DataFrame) -> pd.DataFrame:
             "Measure": config.IR_MEASURES.get(col, {}).get("label", col),
             "Formula": info["formula"],
             "Category": info["category"],
-            "Clamp r": info["r"],
-            "Reference": info["reference"],
             "All mean (SD)": all_stat,
             "All 95% CI": all_ci,
             "Male mean (SD)": m_stat,
@@ -248,7 +242,7 @@ def compute_data_availability(df: pd.DataFrame) -> pd.DataFrame:
     """Count available (non-NA) participants per data modality."""
     modalities = {
         "CGM": [c for c in config.ALL_IGLU if c in df.columns][:1],
-        "DEXA Body Composition": ["total_scan_vat_mass", "body_comp_total_fat_mass"],
+        "DXA Body Composition": ["total_scan_vat_mass", "body_comp_total_fat_mass"],
         "Blood Tests": ["bt_hba1c", "bt_triglycerides", "bt_hdl_cholesterol"],
         "Blood Pressure": ["sbp", "dbp"],
         "Liver Ultrasound": ["attenuation_db_cm_mhz", "elasticity_kpa"],

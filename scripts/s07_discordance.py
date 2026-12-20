@@ -150,13 +150,13 @@ def _sensitivity_clinical_thresholds(df):
 
     out = df[["participant_id"]].copy()
 
-    out["thresh_group_vat_bmi"] = np.nan
+    out["thresh_group_vat_bmi"] = pd.Series(index=out.index, dtype="object")
     out.loc[normal_bmi & low_vat, "thresh_group_vat_bmi"] = "Concordant Low"
     out.loc[high_bmi & high_vat, "thresh_group_vat_bmi"] = "Concordant High"
     out.loc[normal_bmi & high_vat, "thresh_group_vat_bmi"] = "TOFI"
     out.loc[high_bmi & low_vat, "thresh_group_vat_bmi"] = "MHO"
 
-    out["thresh_group_vat_hba1c"] = np.nan
+    out["thresh_group_vat_hba1c"] = pd.Series(index=out.index, dtype="object")
     out.loc[normal_hba1c & low_vat, "thresh_group_vat_hba1c"] = "Concordant Low"
     out.loc[prediabetic & high_vat, "thresh_group_vat_hba1c"] = "Concordant High"
     out.loc[normal_hba1c & high_vat, "thresh_group_vat_hba1c"] = "Hidden IR"
@@ -248,8 +248,8 @@ def run(output_dir="output"):
 
     # ── Compare metabolic profiles ───────────────────────────────────────────
     # Per Figure_notes_15_04 #4: drop attenuation_db_cm_mhz from the Fig 3A/B
-    # bar plots — its raw mean (~0.4 dB/cm/MHz) is visually flush with zero
-    # alongside features with means in the 30-160 range. Attenuation remains
+    # bar plots — its raw units differ
+    # from those of the other features. Attenuation remains
     # in the z-scored small-multiples forest (Fig 3C/D) via RADAR_VARIABLES.
     compare_feats = [
         "mets_ir", "tyg_index", "tyg_bmi_index", "tg_hdl_ratio", "lap_index",
@@ -286,7 +286,7 @@ def run(output_dir="output"):
 
     # Per Figure_notes_15_04: also save a group-count summary (mirroring the
     # SD=2 summary) so Supplementary Table S6 can render a concise group
-    # breakdown in full_paper.md rather than the 6,800-row participant file.
+    # breakdown in full_paper.md rather than a row-level file.
     thresh_summary = []
     for axis, col in [("bmi", "thresh_group_vat_bmi"),
                        ("hba1c", "thresh_group_vat_hba1c")]:

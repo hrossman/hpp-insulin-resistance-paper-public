@@ -27,7 +27,7 @@ from scripts.figures._style import (
 def plot_vat_scatter(ax, viz_data: pd.DataFrame):
     """Plot CGM -> VAT prediction scatter (Fordham-minimal style).
 
-    Dense cloud (~5k points) drawn as tiny rasterized dots; identity line
+    Dense cloud drawn as tiny rasterized dots; identity line
     (y = x) is the prediction-quality reference. N / R² / ρ card sits in the
     upper-left whitespace where the cloud is thinnest.
     """
@@ -41,7 +41,7 @@ def plot_vat_scatter(ax, viz_data: pd.DataFrame):
     rho, _ = sp_stats.spearmanr(actual, predicted)
     n = len(viz_data)
 
-    # DEXA VAT orange — matches the DEXA VAT Mass panel in Fig 1A for a
+    # DXA VAT orange — matches the DXA VAT Mass panel in Fig 1A for a
     # coherent "VAT is the throughline" palette across the figure set.
     color = config.FOREST_IR_PALETTE.get("total_scan_vat_mass", "#D55E00")
 
@@ -62,21 +62,15 @@ def plot_vat_scatter(ax, viz_data: pd.DataFrame):
 
 def plot_shap_beeswarm(shap_data: pd.DataFrame, features_data: pd.DataFrame):
     """Plot SHAP beeswarm. Returns the figure created by SHAP."""
-    try:
-        import shap
-        display_names = {c: config.FEATURE_DISPLAY_NAMES.get(c, c) for c in shap_data.columns}
-        shap_renamed = shap_data.rename(columns=display_names)
-        X_df = pd.DataFrame(features_data.values,
-                            columns=[display_names.get(c, c) for c in features_data.columns])
-        fig, ax = plt.subplots(figsize=(8, 10))
-        plt.sca(ax)
-        shap.summary_plot(shap_renamed.values, X_df, show=False, max_display=10)
-        return plt.gcf()
-    except Exception:
-        fig, ax = plt.subplots(figsize=(8, 10))
-        ax.text(0.5, 0.5, "SHAP plot unavailable", ha="center", va="center",
-                transform=ax.transAxes, fontsize=10)
-        return fig
+    import shap
+    display_names = {c: config.FEATURE_DISPLAY_NAMES.get(c, c) for c in shap_data.columns}
+    shap_renamed = shap_data.rename(columns=display_names)
+    X_df = pd.DataFrame(features_data.values,
+                        columns=[display_names.get(c, c) for c in features_data.columns])
+    fig, ax = plt.subplots(figsize=(8, 10))
+    plt.sca(ax)
+    shap.summary_plot(shap_renamed.values, X_df, show=False, max_display=10, rng=np.random.default_rng(42))
+    return plt.gcf()
 
 
 # ── Panel D: Replication Scatter ─────────────────────────────────────────────
@@ -84,7 +78,7 @@ def plot_shap_beeswarm(shap_data: pd.DataFrame, features_data: pd.DataFrame):
 def plot_replication(ax, viz_data: pd.DataFrame):
     """Plot HPP vs PNP3 effect-size replication scatter (Fordham-minimal style).
 
-    Sparse set (~230 pairs) in signed-ρ space → larger edged dots, thin zero
+    Sparse set in signed-ρ space → larger edged dots, thin zero
     crosshair (sign agreement is load-bearing here), soft-grey y=x reference.
     Axes are kept square so the identity line is visually meaningful.
     """

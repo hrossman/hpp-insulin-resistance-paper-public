@@ -1,6 +1,6 @@
 """s08_metabolomics: NMR metabolomics -> IR prediction and discordance discrimination.
 
-Implements Smadar note 6: name most discriminative metabolites, add supp table.
+Ranks metabolites for the supplementary table.
 
 Rendering of Fig 4A/B/C lives in ``scripts/figures/fig4_metabolomics.py``;
 this script only saves the underlying viz_data and supplementary tables.
@@ -22,7 +22,6 @@ from scipy import stats as sp_stats
 from sklearn.ensemble import GradientBoostingRegressor
 
 from src import config
-# from src.loading import hpp  # loader excluded from public release
 from src.stats import fdr_correction, cv_predict, median_impute, compute_r2, kruskal_feature_test
 from src.plotting import (save_viz_data, save_supplementary,
                           ensure_output_dirs)
@@ -34,14 +33,14 @@ METABOLOMICS_TARGETS = [
 ]
 
 
-def load_nightingale_features(hpp_df):
+def load_nightingale_features(hpp_df, path: Path):
     """Load Nightingale metabolomics and merge with cohort."""
-    nightingale = hpp.load_nightingale()
+    nightingale = pd.read_parquet(path)
     if nightingale.empty:
         return pd.DataFrame(), []
 
     # Merge with cohort
-    merged = hpp_df.merge(nightingale, on="participant_id", how="inner")
+    merged = hpp_df.merge(nightingale, on="participant_id", how="inner", validate="one_to_one")
 
     # Identify metabolomics feature columns (numeric, not from cohort)
     cohort_cols = set(hpp_df.columns)
@@ -91,13 +90,10 @@ def compute_shap_top_features(trained_models, met_cols):
     all_shap_rows = []
 
     for target, (model, X, y) in trained_models.items():
-        try:
-            import shap
-            explainer = shap.TreeExplainer(model)
-            shap_vals = explainer.shap_values(X)
-            importance = np.abs(shap_vals).mean(axis=0)
-        except Exception:
-            importance = model.feature_importances_
+        import shap
+        explainer = shap.TreeExplainer(model)
+        shap_vals = explainer.shap_values(X)
+        importance = np.abs(shap_vals).mean(axis=0)
 
         target_label = config.IR_MEASURES.get(target, {}).get("label", target)
         for i, col in enumerate(met_cols):
@@ -110,7 +106,7 @@ def compute_shap_top_features(trained_models, met_cols):
 
 
 def discriminate_discordance(merged, met_cols, discordance_groups, group_col):
-    """Test whether metabolites discriminate discordance groups (Smadar note 6)."""
+    """Test whether metabolites discriminate discordance groups."""
     merged_with_groups = merged.merge(
         discordance_groups[["participant_id", group_col]],
         on="participant_id", how="inner",
@@ -134,7 +130,7 @@ def run(output_dir: str = "output"):
     hpp_df = pd.read_parquet(data_dir / "hpp_cohort.parquet")
 
     print("Loading Nightingale metabolomics...")
-    merged, met_cols = load_nightingale_features(hpp_df)
+    merged, met_cols = load_nightingale_features(hpp_df, data_dir / "nightingale.parquet")
     if merged.empty:
         print("  No metabolomics data available. Skipping.")
         return
@@ -185,7 +181,7 @@ def run(output_dir: str = "output"):
     shap_df = compute_shap_top_features(trained_models, met_cols)
     save_viz_data(shap_df, "fig4b_metabolomics_shap", output_dir)
 
-    # Top metabolites per target (Smadar note 6)
+    # Top metabolites per target
     top_mets = (shap_df.groupby("target")
                 .apply(lambda x: x.nlargest(10, "mean_abs_shap"), include_groups=False)
                 .reset_index(drop=True))
